@@ -20,6 +20,8 @@ export interface Prefs {
   termsAccepted: boolean;
   /** Posts this user reported or hid; removed from every list on this device at once. */
   hiddenNeeds: string[];
+  /** A recovery code was created for this account (the code itself is never stored). */
+  recoveryCreated: boolean;
 }
 
 function createApi(): Api | null {
@@ -47,6 +49,7 @@ const defaults = (): Prefs => ({
   notifSpecial: true,
   termsAccepted: false,
   hiddenNeeds: [],
+  recoveryCreated: false,
 });
 
 interface Ctx {
@@ -61,6 +64,8 @@ interface Ctx {
   setProfile: (p: Partial<Profile>) => Promise<void>;
   completeOnboarding: (p: Profile) => Promise<void>;
   acceptTerms: () => Promise<void>;
+  /** Opens a saved account on this phone with its recovery code. Returns false if the code is wrong. */
+  restoreAccount: (code: string) => Promise<boolean>;
   /** Removes a post from this user's view immediately (used by report and block). */
   hideNeed: (needId: string) => void;
   isHidden: (needId: string) => boolean;
@@ -127,6 +132,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [prefs, persist],
   );
 
+  const restoreAccount = useCallback(
+    async (code: string) => {
+      const profile = await api.restoreAccount(code).catch(() => null);
+      if (!profile) return false;
+      persist({ ...prefs, profile, onboarded: true, termsAccepted: true, hiddenNeeds: [], recoveryCreated: true });
+      return true;
+    },
+    [prefs, persist],
+  );
+
   const acceptTerms = useCallback(async () => persist({ ...prefs, termsAccepted: true }), [prefs, persist]);
 
   const hideNeed = useCallback(
@@ -160,13 +175,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setProfile,
       completeOnboarding,
       acceptTerms,
+      restoreAccount,
       hideNeed,
       isHidden: (id) => prefs.hiddenNeeds.includes(id),
       reset,
       version,
       touch: () => setVersion((v) => v + 1),
     }),
-    [ready, prefs, locale, rtl, setPrefs, setProfile, completeOnboarding, acceptTerms, hideNeed, reset, version],
+    [ready, prefs, locale, rtl, setPrefs, setProfile, completeOnboarding, acceptTerms, restoreAccount, hideNeed, reset, version],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
