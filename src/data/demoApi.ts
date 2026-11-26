@@ -289,6 +289,15 @@ export class DemoApi implements Api {
     this.state = empty();
     await AsyncStorage.removeItem(KEY);
   }
+
+  // Demo mode has no server, so a code can't move an account between phones.
+  async createRecoveryCode() {
+    return 'DEMO-MODE-NO-SYNC';
+  }
+
+  async restoreAccount(): Promise<Profile | null> {
+    return null;
+  }
 }
 
 export function computeStreak(days: string[]) {

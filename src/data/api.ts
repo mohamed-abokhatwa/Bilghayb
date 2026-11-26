@@ -43,6 +43,11 @@ export interface Api {
   /** Hide everything from the author of this need (they are never revealed). */
   block(needId: string): Promise<void>;
   deleteAccount(): Promise<void>;
+
+  /** Creates (or replaces) this account's recovery code and returns it. */
+  createRecoveryCode(): Promise<string>;
+  /** Signs in to the account that owns this code. Returns its profile, or null if the code is wrong. */
+  restoreAccount(code: string): Promise<Profile | null>;
 }
 
 export function localDay(d = new Date()) {

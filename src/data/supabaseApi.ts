@@ -3,6 +3,8 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Api, Profile } from './api';
 import type { Need, NewNeedInput, PilgrimTrip, ReportReason, Stats, SubmitResult, Today } from '../lib/types';
 import { checkNeedText, checkShortText, suggestsSelfHarm } from '../lib/moderation';
+import { isLocale } from '../lib/i18n';
+import { newRecoveryCode, recoveryLogin } from '../lib/recovery';
 
 // Row shape of the needs_public view / RPC results.
 interface NeedRow {
@@ -213,5 +215,35 @@ export class SupabaseApi implements Api {
   async deleteAccount() {
     await this.sb.rpc('delete_my_account');
     await this.sb.auth.signOut();
+  }
+
+  async createRecoveryCode() {
+    await this.uid();
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const code = newRecoveryCode();
+      const { data, error } = await this.sb.rpc('set_recovery_code', { p_code: code });
+      if (error) throw error;
+      if (data === 'ok') return code;
+    }
+    throw new Error('could not create code');
+  }
+
+  async restoreAccount(code: string): Promise<Profile | null> {
+    // Drop this phone's fresh anonymous session (if any) and open the saved account.
+    await this.sb.auth.signOut({ scope: 'local' }).catch(() => {});
+    const { data, error } = await this.sb.auth.signInWithPassword({ email: recoveryLogin(code), password: code });
+    if (error || !data.user) return null;
+    const { data: row } = await this.sb
+      .from('profiles')
+      .select('first_name, gender, country, locale')
+      .eq('id', data.user.id)
+      .maybeSingle();
+    const r = (row ?? {}) as { first_name?: string | null; gender?: 'f' | 'm' | null; country?: string; locale?: string };
+    return {
+      firstName: r.first_name ?? null,
+      gender: r.gender ?? null,
+      country: r.country ?? 'XX',
+      locale: isLocale(r.locale) ? r.locale : 'en',
+    };
   }
 }
