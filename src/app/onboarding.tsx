@@ -99,6 +99,11 @@ export default function Onboarding() {
                 {t('langSub')}
               </Txt>
               <LanguageGrid />
+              <Pressable onPress={() => router.push('/restore')} hitSlop={10} accessibilityRole="link" style={{ marginTop: space.lg }}>
+                <Txt v="small" center style={{ color: colors.gold, textDecorationLine: 'underline' }}>
+                  {t('restoreLink')}
+                </Txt>
+              </Pressable>
             </View>
           )}
 
