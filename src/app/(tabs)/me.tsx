@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Switch, TextInput } from 'react-native';
+import { Alert, Platform, Pressable, Share, StyleSheet, Switch, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Card, Divider, GoldButton, Loader, Row, Screen, Txt, haptic } from '../../components/ui';
 import { NeedCard } from '../../components/NeedCard';
@@ -22,6 +22,31 @@ export default function MeScreen() {
   const [answering, setAnswering] = useState<Need | null>(null);
   const [note, setNote] = useState('');
   const [langOpen, setLangOpen] = useState(false);
+  const [code, setCode] = useState<string | null>(null);
+  const [codeBusy, setCodeBusy] = useState(false);
+
+  const makeCode = async () => {
+    setCodeBusy(true);
+    try {
+      const c = await api.createRecoveryCode();
+      setCode(c);
+      setPrefs({ recoveryCreated: true });
+      haptic.success();
+    } catch {
+      Alert.alert(t('recoveryTitle'), t('recoveryError'));
+    } finally {
+      setCodeBusy(false);
+    }
+  };
+
+  const askMakeCode = () => {
+    if (!prefs.recoveryCreated) return makeCode();
+    if (Platform.OS === 'web') return makeCode();
+    Alert.alert(t('recoveryTitle'), t('recoveryReplace'), [
+      { text: t('cancel'), style: 'cancel' },
+      { text: t('recoveryNew'), onPress: makeCode },
+    ]);
+  };
 
   const toggle = async (key: 'notifMorning' | 'notifSpecial', v: boolean) => {
     await setPrefs({ [key]: v });
@@ -172,6 +197,32 @@ export default function MeScreen() {
         </Txt>
       </Card>
 
+      <Card style={{ marginTop: space.md }}>
+        <Row gap={8}>
+          <Ionicons name="key-outline" size={16} color={colors.gold} />
+          <Txt v="label">{t('recoveryTitle')}</Txt>
+        </Row>
+        <Txt v="small" style={{ marginTop: space.sm }}>{t('recoveryBody')}</Txt>
+        {code ? (
+          <>
+            <Txt selectable center style={styles.code}>{code}</Txt>
+            <Txt v="small" center style={{ color: colors.goldBright }}>{t('recoverySaveNow')}</Txt>
+            <GoldButton
+              style={{ marginTop: space.md }}
+              label={t('recoveryShare')}
+              onPress={() => Share.share({ message: `${t('appName')} — ${t('recoveryTitle')}: ${code}` }).catch(() => {})}
+            />
+          </>
+        ) : (
+          <GoldButton
+            style={{ marginTop: space.md }}
+            label={prefs.recoveryCreated ? t('recoveryNew') : t('recoveryCreate')}
+            onPress={askMakeCode}
+            loading={codeBusy}
+          />
+        )}
+      </Card>
+
       <Pressable onPress={confirmDelete} style={{ paddingVertical: space.lg }} accessibilityRole="button">
         <Txt v="small" center style={{ color: colors.danger }}>
           {t('deleteAccount')}
@@ -242,6 +293,7 @@ function ToggleRow({ label, value, onChange }: { label: string; value: boolean; 
 }
 
 const styles = StyleSheet.create({
+  code: { marginTop: space.md, marginBottom: 6, fontSize: 22, letterSpacing: 2, color: colors.ivory, fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }) },
   smallBtn: {
     paddingHorizontal: 12,
     paddingVertical: 6,

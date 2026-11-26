@@ -49,7 +49,7 @@ export default function AnsweredScreen() {
         ListHeaderComponent={
           <View style={{ marginBottom: space.md }}>
             <Txt v="label">{t('tabAnswered')}</Txt>
-            <Txt v="arabic" style={{ fontSize: 38, lineHeight: 64, textAlign: 'auto', marginTop: space.sm }}>
+            <Txt v="arabic" style={{ fontSize: 38, lineHeight: 64, textAlign: 'center', marginTop: space.sm }}>
               الْحَمْدُ لِلَّهِ
             </Txt>
             <Txt v="small" center>
