@@ -174,6 +174,7 @@ export const ms: Partial<Record<StringKey, string>> = {
   restoreBody: "Masukkan kod pemulihan yang anda simpan dari tab Saya pada telefon lama anda.",
   restoreButton: "Pulihkan",
   restoreWrong: "Kod itu tidak berfungsi. Semak dan cuba lagi.",
+  searchCountry: "Cari negara",
   terms: "Terma Penggunaan",
   privacyPolicy: "Dasar Privasi",
   support: "Sokongan",

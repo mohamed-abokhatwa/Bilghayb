@@ -174,6 +174,7 @@ export const de: Partial<Record<StringKey, string>> = {
   restoreBody: "Gib den Wiederherstellungscode ein, den du im Tab „Ich“ auf deinem alten Handy gespeichert hast.",
   restoreButton: "Wiederherstellen",
   restoreWrong: "Dieser Code funktioniert nicht. Prüfe ihn und versuche es erneut.",
+  searchCountry: "Land suchen",
   terms: "Nutzungsbedingungen",
   privacyPolicy: "Datenschutzerklärung",
   support: "Hilfe",

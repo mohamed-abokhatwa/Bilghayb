@@ -175,6 +175,7 @@ export const ur: Partial<Record<StringKey, string>> = {
   restoreBody: "وہ بحالی کوڈ درج کریں جو آپ نے پرانے فون پر «میں» ٹیب سے محفوظ کیا تھا۔",
   restoreButton: "بحال کریں",
   restoreWrong: "یہ کوڈ درست نہیں۔ چیک کر کے دوبارہ کوشش کریں۔",
+  searchCountry: "ملک تلاش کریں",
   terms: "استعمال کی شرائط",
   privacyPolicy: "رازداری کی پالیسی",
   support: "مدد",

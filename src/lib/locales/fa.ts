@@ -175,6 +175,7 @@ export const fa: Partial<Record<StringKey, string>> = {
   restoreBody: "کد بازیابی‌ای را که از زبانهٔ «من» در گوشی قبلی ذخیره کردید وارد کنید.",
   restoreButton: "بازیابی",
   restoreWrong: "این کد درست نیست. بررسی کنید و دوباره تلاش کنید.",
+  searchCountry: "جستجوی کشور",
   terms: "شرایط استفاده",
   privacyPolicy: "سیاست حریم خصوصی",
   support: "پشتیبانی",

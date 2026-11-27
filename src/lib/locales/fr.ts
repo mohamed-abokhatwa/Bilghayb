@@ -174,6 +174,7 @@ export const fr: Partial<Record<StringKey, string>> = {
   restoreBody: "Saisissez le code de récupération enregistré depuis l’onglet Moi de votre ancien téléphone.",
   restoreButton: "Restaurer",
   restoreWrong: "Ce code ne fonctionne pas. Vérifiez-le et réessayez.",
+  searchCountry: "Rechercher un pays",
   terms: "Conditions d’utilisation",
   privacyPolicy: "Politique de confidentialité",
   support: "Assistance",

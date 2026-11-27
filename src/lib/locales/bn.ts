@@ -175,6 +175,7 @@ export const bn: Partial<Record<StringKey, string>> = {
   restoreBody: "পুরোনো ফোনের «আমি» ট্যাব থেকে সংরক্ষিত পুনরুদ্ধার কোডটি লিখুন।",
   restoreButton: "পুনরুদ্ধার",
   restoreWrong: "কোডটি কাজ করেনি। দেখে আবার চেষ্টা করুন।",
+  searchCountry: "দেশ খুঁজুন",
   terms: "ব্যবহারের শর্তাবলী",
   privacyPolicy: "গোপনীয়তা নীতি",
   support: "সহায়তা",

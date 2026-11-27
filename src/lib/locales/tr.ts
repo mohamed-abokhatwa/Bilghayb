@@ -174,6 +174,7 @@ export const tr: Partial<Record<StringKey, string>> = {
   restoreBody: "Eski telefonunda Ben sekmesinden kaydettiğin kurtarma kodunu gir.",
   restoreButton: "Geri yükle",
   restoreWrong: "Bu kod çalışmadı. Kontrol edip tekrar dene.",
+  searchCountry: "Ülke ara",
   terms: "Kullanım Şartları",
   privacyPolicy: "Gizlilik Politikası",
   support: "Destek",
