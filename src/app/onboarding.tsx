@@ -7,7 +7,8 @@ import { getLocales } from 'expo-localization';
 import { Chip, GoldButton, Ornament, Row, Txt } from '../components/ui';
 import { colors, column, fonts, gradients, radius, space } from '../theme';
 import { useApp } from '../lib/store';
-import { COUNTRIES, countryName } from '../lib/content';
+import { COUNTRIES } from '../lib/content';
+import { CountryPicker } from '../components/CountryPicker';
 import { Ionicons } from '@expo/vector-icons';
 import { HowSteps, LanguageGrid, RulesList } from '../components/Guide';
 import { scheduleReminders } from '../lib/notifications';
@@ -192,16 +193,7 @@ export default function Onboarding() {
               <Txt v="label" style={{ marginBottom: space.sm }}>
                 {t('yourCountry')}
               </Txt>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                {COUNTRIES.map((c) => (
-                  <Chip
-                    key={c.code}
-                    label={`${c.flag}  ${countryName(c.code, locale)}`}
-                    active={country === c.code}
-                    onPress={() => setCountry(c.code)}
-                  />
-                ))}
-              </ScrollView>
+              <CountryPicker value={country} onChange={setCountry} />
             </View>
           )}
         </Animated.View>
