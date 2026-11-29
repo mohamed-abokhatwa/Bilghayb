@@ -1,18 +1,22 @@
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useCallback, useEffect, useState } from 'react';
-import { Animated, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Card, Loader, Ornament, PressableScale, Row, Txt, quoted } from '../../components/ui';
 import { PrayButton } from '../../components/PrayButton';
 import { ReportSheet } from '../../components/ReportSheet';
 import { LangBar } from '../../components/LangBar';
+import { CommunityCard } from '../../components/CommunityCard';
+import { MorePeople } from '../../components/MorePeople';
 import { personName } from '../../components/NeedCard';
 import { colors, column, gradients, radius, space } from '../../theme';
 import { useApp, useLoad } from '../../lib/store';
 import { countryFlag, countryName, duaByCategory } from '../../lib/content';
-import type { Stats, Today } from '../../lib/types';
+import type { CommunityStats, Need, Stats, Today } from '../../lib/types';
+import { localDay } from '../../data/api';
+import { untilMidnight } from '../../lib/format';
 
 function greetingKey() {
   const h = new Date().getHours();
@@ -33,7 +37,11 @@ export default function TodayScreen() {
   const insets = useSafeAreaInsets();
   const today = useLoad<Today>((a) => a.getToday());
   const stats = useLoad<Stats>((a) => a.getStats());
+  const community = useLoad<CommunityStats>((a) => a.communityStats());
   const [justPrayed, setJustPrayed] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [clock, setClock] = useState(untilMidnight);
+  const dayRef = useRef(localDay());
   const [reportId, setReportId] = useState<string | null>(null);
   const reveal = useState(() => new Animated.Value(0))[0];
   const thanks = useState(() => new Animated.Value(0))[0];
@@ -44,6 +52,26 @@ export default function TodayScreen() {
       Animated.timing(reveal, { toValue: 1, duration: 700, useNativeDriver: true }).start();
     }
   }, [today.data, reveal, thanks]);
+
+  // A new day brings a new person: refresh when the date changes, also after the app was in the background.
+  useEffect(() => {
+    const check = () => {
+      setClock(untilMidnight());
+      const d = localDay();
+      if (d !== dayRef.current) {
+        dayRef.current = d;
+        setJustPrayed(false);
+        setExpanded(false);
+        touch();
+      }
+    };
+    const timer = setInterval(check, 30000);
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && check());
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [touch]);
 
   const onPrayed = useCallback(async () => {
     const need = today.data?.need;
@@ -60,6 +88,9 @@ export default function TodayScreen() {
   // A reported or blocked person disappears at once; the server then picks a new one.
   const need = today.data?.need && !isHidden(today.data.need.id) ? today.data.need : null;
   const prayed = justPrayed || !!today.data?.prayed;
+  // Prayed earlier (not just now): fold the card so the screen offers something new.
+  const folded = !!need && prayed && !justPrayed && !expanded;
+  const timeLeft = t('timeHM', { h: clock.h, m: clock.m });
   const dua = need ? duaByCategory[need.category] : null;
   const s = stats.data;
   const firstName = prefs.profile.firstName;
@@ -132,13 +163,22 @@ export default function TodayScreen() {
             <Card>
               <Loader />
             </Card>
+          ) : need && folded ? (
+            <DoneCard need={need} timeLeft={timeLeft} onExpand={() => setExpanded(true)} />
           ) : need ? (
             <Card glow>
               <Row style={{ justifyContent: 'space-between' }}>
                 <Txt v="label">{t('yourPersonToday')}</Txt>
-                <Pressable hitSlop={12} onPress={() => setReportId(need.id)} accessibilityLabel={t('report')}>
-                  <Ionicons name="ellipsis-horizontal" size={18} color={colors.textFaint} />
-                </Pressable>
+                <Row gap={space.md}>
+                  {expanded && (
+                    <Pressable hitSlop={12} onPress={() => setExpanded(false)} accessibilityLabel={t('hideAgain')}>
+                      <Ionicons name="chevron-up" size={18} color={colors.textFaint} />
+                    </Pressable>
+                  )}
+                  <Pressable hitSlop={12} onPress={() => setReportId(need.id)} accessibilityLabel={t('report')}>
+                    <Ionicons name="ellipsis-horizontal" size={18} color={colors.textFaint} />
+                  </Pressable>
+                </Row>
               </Row>
 
               <View style={{ alignItems: 'center', marginTop: space.lg }}>
@@ -185,7 +225,7 @@ export default function TodayScreen() {
                       </Txt>
                     )}
                     <Txt v="small" center style={{ marginTop: space.md, color: colors.textFaint }}>
-                      {t('nextPerson')}
+                      {t('nextPersonIn', { time: timeLeft })}
                     </Txt>
                   </View>
                 )}
@@ -204,7 +244,10 @@ export default function TodayScreen() {
         </Animated.View>
 
         {/* Suggested dua */}
-        {need && dua && (
+        {/* After praying: more people still waiting for a dua */}
+        {need && prayed && <MorePeople onReport={setReportId} onPrayed={stats.reload} />}
+
+        {need && dua && !prayed && (
           <Card style={{ marginTop: space.md }}>
             <Txt v="label" center>
               {t('suggestedDua')}
@@ -243,6 +286,8 @@ export default function TodayScreen() {
           </Row>
         </Card>
 
+        <CommunityCard stats={community.data} />
+
         {/* Features */}
         <Row style={{ marginTop: space.md }} gap={space.md}>
           <Feature
@@ -262,6 +307,40 @@ export default function TodayScreen() {
         }}
       />
     </View>
+  );
+}
+
+/** Today's person after the dua was made: a single line, with the time until the next person. */
+function DoneCard({ need, timeLeft, onExpand }: { need: Need; timeLeft: string; onExpand: () => void }) {
+  const { t } = useApp();
+  return (
+    <PressableScale onPress={onExpand} accessibilityLabel={t('showAgain')}>
+      <Card>
+        <Row gap={space.md}>
+          <View style={styles.doneFlag}>
+            <Txt style={{ fontSize: 22, lineHeight: 28 }}>{countryFlag(need.country)}</Txt>
+            <View style={styles.doneTick}>
+              <Ionicons name="checkmark" size={11} color={colors.bgDeep} />
+            </View>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Txt v="heading" numberOfLines={2} style={{ fontSize: 17, lineHeight: 22 }}>
+              {t('prayedTodayFor', { name: personName(need, t) })}
+            </Txt>
+            <Txt v="small" style={{ color: colors.gold }}>
+              {need.prayedCount > 1 ? t('prayedByOthers', { n: need.prayedCount - 1 }) : 'وَلَكَ بِمِثْلٍ'}
+            </Txt>
+            <Row gap={6} style={{ marginTop: 4 }}>
+              <Ionicons name="time-outline" size={13} color={colors.textFaint} />
+              <Txt v="small" style={{ fontSize: 12, color: colors.textFaint }}>
+                {t('nextPersonIn', { time: timeLeft })}
+              </Txt>
+            </Row>
+          </View>
+          <Ionicons name="chevron-down" size={18} color={colors.textFaint} />
+        </Row>
+      </Card>
+    </PressableScale>
   );
 }
 
@@ -343,6 +422,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderWidth: 1,
     borderColor: colors.lineStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  doneFlag: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.03)',
+  },
+  doneTick: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.gold,
     alignItems: 'center',
     justifyContent: 'center',
   },
