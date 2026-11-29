@@ -58,6 +58,17 @@ export interface Stats {
   streak: number;
 }
 
+export interface CommunityStats {
+  members: number;
+  countries: number;
+  topCountries: { code: string; n: number }[];
+  duasTotal: number;
+  duasToday: number;
+  prayingToday: number;
+  answered: number;
+  waiting: number;
+}
+
 export interface PilgrimTrip {
   id: string;
   kind: 'umrah' | 'hajj';
