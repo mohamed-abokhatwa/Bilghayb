@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Api, Profile } from './api';
 import { localDay } from './api';
-import type { Need, NewNeedInput, PilgrimTrip, Stats, SubmitResult, Today } from '../lib/types';
+import type { CommunityStats, Need, NewNeedInput, PilgrimTrip, Stats, SubmitResult, Today } from '../lib/types';
 import { checkNeedText, checkShortText, isValidName, suggestsSelfHarm } from '../lib/moderation';
 import { SEED_NEEDS } from './seed';
 import { detectLang } from '../lib/language';
@@ -158,6 +158,37 @@ export class DemoApi implements Api {
       myPrayersTotal: this.state.prayedIds.length + this.state.janazahPrayed.length,
       streak: computeStreak(this.state.prayedDays),
     };
+  }
+
+  async communityStats(): Promise<CommunityStats> {
+    await this.load();
+    // Demo mode has no server: show the people in the sample data plus this device.
+    const byCountry = new Map<string, number>();
+    for (const n of this.state.needs) if (n.country !== 'XX') byCountry.set(n.country, (byCountry.get(n.country) ?? 0) + 1);
+    const top = [...byCountry.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([code, n]) => ({ code, n }));
+    const prayed = this.state.prayedIds.length + this.state.janazahPrayed.length;
+    return {
+      members: this.state.needs.length + 1,
+      countries: byCountry.size,
+      topCountries: top,
+      duasTotal: this.state.needs.reduce((a, n) => a + n.prayedCount, 0),
+      duasToday: prayed,
+      prayingToday: prayed ? 1 : 0,
+      answered: this.state.needs.filter((n) => n.status === 'answered').length,
+      waiting: this.state.needs.filter((n) => n.kind === 'need' && n.status === 'open').length,
+    };
+  }
+
+  async morePeople(limit = 3): Promise<Need[]> {
+    await this.load();
+    const todayId = this.state.assignments[localDay()]?.needId;
+    const mine = this.state.profile?.locale ?? 'en';
+    return this.state.needs
+      .filter((n) => n.kind === 'need' && n.status === 'open' && !n.isMine && this.visible(n))
+      .filter((n) => n.id !== todayId && !this.state.prayedIds.includes(n.id))
+      .sort((x, y) => Number(y.lang === mine) - Number(x.lang === mine) || x.prayedCount - y.prayedCount)
+      .slice(0, Math.min(Math.max(limit, 1), 10))
+      .map((n) => ({ ...n }));
   }
 
   async submitNeed(input: NewNeedInput): Promise<SubmitResult> {

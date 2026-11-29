@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Api, Profile } from './api';
-import type { Need, NewNeedInput, PilgrimTrip, ReportReason, Stats, SubmitResult, Today } from '../lib/types';
+import type { CommunityStats, Need, NewNeedInput, PilgrimTrip, ReportReason, Stats, SubmitResult, Today } from '../lib/types';
 import { checkNeedText, checkShortText, suggestsSelfHarm } from '../lib/moderation';
 import { isLocale } from '../lib/i18n';
 import { newRecoveryCode, recoveryLogin } from '../lib/recovery';
@@ -110,6 +110,24 @@ export class SupabaseApi implements Api {
     const { data, error } = await this.sb.rpc('my_stats');
     if (error) throw error;
     return data as Stats;
+  }
+
+  async communityStats(): Promise<CommunityStats> {
+    await this.uid();
+    const { data, error } = await this.sb.rpc('community_stats');
+    if (error) throw error;
+    return data as CommunityStats;
+  }
+
+  async morePeople(limit = 3): Promise<Need[]> {
+    await this.uid();
+    const { data, error } = await this.sb.rpc('more_people', { p_limit: limit });
+    if (error) throw error;
+    const ids = ((data ?? []) as { need_id: string }[]).map((r) => r.need_id);
+    if (!ids.length) return [];
+    const { data: rows } = await this.sb.from('needs_public').select(NEED_COLS).in('id', ids);
+    const byId = new Map(((rows ?? []) as NeedRow[]).map((r) => [r.id, toNeed(r)]));
+    return ids.map((id) => byId.get(id)).filter((n): n is Need => !!n);
   }
 
   async submitNeed(input: NewNeedInput): Promise<SubmitResult> {

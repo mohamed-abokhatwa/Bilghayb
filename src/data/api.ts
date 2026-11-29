@@ -4,6 +4,7 @@ import type {
   NewNeedInput,
   PilgrimTrip,
   ReportReason,
+  CommunityStats,
   Stats,
   SubmitResult,
   Today,
@@ -24,6 +25,10 @@ export interface Api {
   getToday(): Promise<Today>;
   markPrayed(needId: string): Promise<void>;
   getStats(): Promise<Stats>;
+  /** Totals for the whole community (members, countries, duas). */
+  communityStats(): Promise<CommunityStats>;
+  /** More open needs to pray for once today's person is done (never today's person, own or prayed ones). */
+  morePeople(limit?: number): Promise<Need[]>;
 
   submitNeed(input: NewNeedInput): Promise<SubmitResult>;
   myNeeds(): Promise<Need[]>;
