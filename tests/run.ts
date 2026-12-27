@@ -58,6 +58,12 @@ expect('allows عكس / انعكاس / زبون', checkNeedText('ادعوا لي
 expect('still blocks whole-word abuse', checkNeedText('هذا كلام سيء يا شرموط لا يقال') === 'abuse');
 
 // Length limits.
+// Abuse list in all app languages, without blocking normal words that contain the same letters.
+for (const t of ['please pray, you are a bitch and a liar', 'يا ابن الكلب ادعوا عليه', 'orospu çocuğu herkese dua edin', 'dasar bangsat semua orang ini', 'tu es une salope je prie', 'du Hurensohn bete für mich', 'مادرچود سب کے لیے دعا کریں', 'খানকি মাগি সবার জন্য দোয়া করুন', 'شـرموطة كلكم ادعوا'])
+  expect(`blocks abuse: ${t}`, checkNeedText(t) === 'abuse');
+for (const t of ['كسرت يدي في العمل، ادعوا لي بالشفاء', 'هیچ کس نمی‌داند چقدر سخت است، دعا کنید', 'Please pray, this cancer is killing my mother', 'pray for me, I passed my class assessment', 'নিজের জন্য চোদ্দ দিন হাসপাতালে আছি, দোয়া করবেন', 'götürün beni eve, dua edin lütfen'])
+  expect(`allows: ${t}`, checkNeedText(t) === null);
+
 expect('too short', checkNeedText('pray') === 'too_short');
 expect('too long', checkNeedText('a'.repeat(281)) === 'too_long');
 
