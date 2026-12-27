@@ -1,3 +1,4 @@
+import { hasAbuse } from './abuse';
 // Fast on-device checks. The server repeats these (supabase/functions/submit-need
 // and the SQL has_contact_info function), so this is only for instant feedback.
 
@@ -33,8 +34,6 @@ const CONTACT: RegExp[] = [
 
 const MONEY =
   /(paypal|western union|bank account|iban|venmo|cashapp|gofundme|donate|bitcoin|crypto|transfer money|send money|stc ?pay|easypaisa|jazzcash|bkash|bikash|nagad|gopay|papara|iban'?ım|kirim uang|transfer uang|virement|überweisung|spende|پیسے بھیجیں|پول بفرستید|টাকা পাঠান|تحويل|حساب بنكي|آيبان|ايبان|تبرع|ارسل(وا)? (لي )?(مال|فلوس))/i;
-// Arabic words are matched as whole words only: "كس" is inside "عكس" (reverse), "زب" inside "زبون" (customer).
-const ABUSE = /(\bkill\b|fuck|shit|bitch|(?<!\p{L})(كس|زب|شرموط)(?!\p{L}))/iu;
 
 export function hasContactInfo(text: string): boolean {
   const t = text.normalize('NFKC');
@@ -48,7 +47,7 @@ export function checkNeedText(text: string): ModerationIssue | null {
   if (LINK.test(t)) return 'link';
   if (CONTACT.some((r) => r.test(t))) return 'contact';
   if (MONEY.test(t)) return 'money';
-  if (ABUSE.test(t)) return 'abuse';
+  if (hasAbuse(t)) return 'abuse';
   return null;
 }
 
@@ -59,7 +58,7 @@ export function checkShortText(text: string, max: number): ModerationIssue | nul
   if (!t) return null;
   if (hasContactInfo(t)) return 'contact';
   if (MONEY.test(t)) return 'money';
-  if (ABUSE.test(t)) return 'abuse';
+  if (hasAbuse(t)) return 'abuse';
   return null;
 }
 

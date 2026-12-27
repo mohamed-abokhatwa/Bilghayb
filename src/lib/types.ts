@@ -58,6 +58,27 @@ export interface Stats {
   streak: number;
 }
 
+/** A post as the owner sees it on the moderator screen. */
+export interface OwnerNeed {
+  id: string;
+  kind: 'need' | 'janazah';
+  body: string;
+  answered_note: string | null;
+  first_name: string | null;
+  deceased_name: string | null;
+  country: string;
+  lang: string;
+  status: 'open' | 'answered';
+  hidden: boolean;
+  report_count: number;
+  prayed_count: number;
+  created_at: string;
+  reasons: string | null;
+  last_report: string | null;
+  author_posts: number;
+  by_owner: boolean | null;
+}
+
 export interface CommunityStats {
   members: number;
   countries: number;
