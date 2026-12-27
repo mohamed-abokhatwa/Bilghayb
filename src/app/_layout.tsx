@@ -1,4 +1,5 @@
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
+import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
@@ -50,6 +51,14 @@ function Root() {
       .catch(() => {});
   }, [prefs.onboarded, api]);
 
+  // Tapping a "dua was reported" alert opens the moderator screen.
+  useEffect(() => {
+    const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+      if (r.notification.request.content.data?.screen === 'moderator') router.push('/moderator');
+    });
+    return () => sub.remove();
+  }, []);
+
   if (!loaded) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
 
   if (backendMissing) {
@@ -84,6 +93,7 @@ function Root() {
         <Stack.Screen name="janazah" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="community" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="guide" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="moderator" options={{ animation: 'slide_from_bottom' }} />
       </Stack>
     </>
   );
