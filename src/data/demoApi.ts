@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Api, Profile } from './api';
 import { localDay } from './api';
-import type { CommunityStats, Need, NewNeedInput, PilgrimTrip, Stats, SubmitResult, Today } from '../lib/types';
+import type { CommunityStats, OwnerNeed, Need, NewNeedInput, PilgrimTrip, Stats, SubmitResult, Today } from '../lib/types';
 import { checkNeedText, checkShortText, isValidName, suggestsSelfHarm } from '../lib/moderation';
 import { SEED_NEEDS } from './seed';
 import { detectLang } from '../lib/language';
@@ -159,6 +159,19 @@ export class DemoApi implements Api {
       streak: computeStreak(this.state.prayedDays),
     };
   }
+
+  // Owner tools need the live server; in demo mode there is no owner.
+  async amIOwner() {
+    return false;
+  }
+  async claimOwner(_code: string) {
+    return false;
+  }
+  async ownerNeeds(_view: 'reported' | 'latest'): Promise<OwnerNeed[]> {
+    return [];
+  }
+  async ownerSetHidden(_needId: string, _hidden: boolean) {}
+  async ownerBan(_needId: string) {}
 
   async communityStats(): Promise<CommunityStats> {
     await this.load();

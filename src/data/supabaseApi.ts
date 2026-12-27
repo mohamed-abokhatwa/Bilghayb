@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Api, Profile } from './api';
-import type { CommunityStats, Need, NewNeedInput, PilgrimTrip, ReportReason, Stats, SubmitResult, Today } from '../lib/types';
+import type { CommunityStats, OwnerNeed, Need, NewNeedInput, PilgrimTrip, ReportReason, Stats, SubmitResult, Today } from '../lib/types';
 import { checkNeedText, checkShortText, suggestsSelfHarm } from '../lib/moderation';
 import { isLocale } from '../lib/i18n';
 import { newRecoveryCode, recoveryLogin } from '../lib/recovery';
@@ -224,6 +224,36 @@ export class SupabaseApi implements Api {
 
   async report(needId: string, reason: ReportReason) {
     await this.sb.rpc('report_need', { p_need: needId, p_reason: reason });
+  }
+
+  async amIOwner() {
+    await this.uid();
+    const { data } = await this.sb.rpc('am_i_owner');
+    return data === true;
+  }
+
+  async claimOwner(code: string) {
+    await this.uid();
+    const { data, error } = await this.sb.rpc('claim_owner', { p_code: code });
+    if (error) throw error;
+    return data === true;
+  }
+
+  async ownerNeeds(view: 'reported' | 'latest') {
+    await this.uid();
+    const { data, error } = await this.sb.rpc('owner_needs', { p_view: view });
+    if (error) throw error;
+    return (data ?? []) as OwnerNeed[];
+  }
+
+  async ownerSetHidden(needId: string, hidden: boolean) {
+    const { error } = await this.sb.rpc('owner_set_hidden', { p_need: needId, p_hidden: hidden });
+    if (error) throw error;
+  }
+
+  async ownerBan(needId: string) {
+    const { error } = await this.sb.rpc('owner_ban_author', { p_need: needId });
+    if (error) throw error;
   }
 
   async block(needId: string) {

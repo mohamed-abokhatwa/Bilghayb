@@ -5,6 +5,7 @@ import type {
   PilgrimTrip,
   ReportReason,
   CommunityStats,
+  OwnerNeed,
   Stats,
   SubmitResult,
   Today,
@@ -48,6 +49,13 @@ export interface Api {
   /** Hide everything from the author of this need (they are never revealed). */
   block(needId: string): Promise<void>;
   deleteAccount(): Promise<void>;
+
+  /** Owner (moderator) tools. Only work on the owner's account. */
+  amIOwner(): Promise<boolean>;
+  claimOwner(code: string): Promise<boolean>;
+  ownerNeeds(view: 'reported' | 'latest'): Promise<OwnerNeed[]>;
+  ownerSetHidden(needId: string, hidden: boolean): Promise<void>;
+  ownerBan(needId: string): Promise<void>;
 
   /** Creates (or replaces) this account's recovery code and returns it. */
   createRecoveryCode(): Promise<string>;
