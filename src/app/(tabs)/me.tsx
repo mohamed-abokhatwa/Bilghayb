@@ -19,6 +19,7 @@ export default function MeScreen() {
   const { t, api, prefs, setPrefs, reset, locale, touch, rtl } = useApp();
   const needs = useLoad((a) => a.myNeeds());
   const stats = useLoad((a) => a.getStats());
+  const owner = useLoad((a) => a.amIOwner());
   const [answering, setAnswering] = useState<Need | null>(null);
   const [note, setNote] = useState('');
   const [langOpen, setLangOpen] = useState(false);
@@ -154,6 +155,20 @@ export default function MeScreen() {
           </Row>
         </Pressable>
         <Divider />
+        {owner.data ? (
+          <>
+            <Pressable onPress={() => router.push('/moderator')} accessibilityRole="button">
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Row gap={10}>
+                  <Ionicons name="shield-checkmark-outline" size={18} color={colors.gold} />
+                  <Txt>Moderator</Txt>
+                </Row>
+                <Ionicons name={rtl ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.textFaint} />
+              </Row>
+            </Pressable>
+            <Divider />
+          </>
+        ) : null}
         <Pressable onPress={() => router.push('/guide')} accessibilityRole="button">
           <Row style={{ justifyContent: 'space-between' }}>
             <Row gap={10}>
@@ -228,9 +243,12 @@ export default function MeScreen() {
           {t('deleteAccount')}
         </Txt>
       </Pressable>
-      <Txt v="small" center style={{ fontSize: 11, color: colors.textFaint }}>
-        {t('appName')} · v1.0 · {api.mode}
-      </Txt>
+      {/* Long-press opens the owner (moderator) screen; it asks for the owner code the first time. */}
+      <Pressable onLongPress={() => router.push('/moderator')} delayLongPress={1500} accessibilityRole="text">
+        <Txt v="small" center style={{ fontSize: 11, color: colors.textFaint }}>
+          {t('appName')} · v1.0 · {api.mode}
+        </Txt>
+      </Pressable>
 
       <Sheet visible={langOpen} onClose={() => setLangOpen(false)} title={t('chooseLanguage')}>
         <LanguageGrid
