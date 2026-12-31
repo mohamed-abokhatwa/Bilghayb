@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Api, Profile } from './api';
+import type { Api, Profile, ProfileExtras } from './api';
 import type { CommunityStats, OwnerNeed, Need, NewNeedInput, PilgrimTrip, ReportReason, Stats, SubmitResult, Today } from '../lib/types';
 import { checkNeedText, checkShortText, suggestsSelfHarm } from '../lib/moderation';
 import { isLocale } from '../lib/i18n';
@@ -78,7 +78,7 @@ export class SupabaseApi implements Api {
     if (error) throw error;
   }
 
-  async updateProfile(p: Partial<Profile> & { pushToken?: string | null; tz?: string }) {
+  async updateProfile(p: Partial<Profile> & ProfileExtras) {
     const id = await this.uid();
     const row: Record<string, unknown> = {};
     if (p.firstName !== undefined) row.first_name = p.firstName;
@@ -87,6 +87,9 @@ export class SupabaseApi implements Api {
     if (p.locale !== undefined) row.locale = p.locale;
     if (p.pushToken !== undefined) row.push_token = p.pushToken;
     if (p.tz !== undefined) row.tz = p.tz;
+    if (p.notifMorning !== undefined) row.notif_morning = p.notifMorning;
+    if (p.notifSpecial !== undefined) row.notif_special = p.notifSpecial;
+    if (p.notifPrayed !== undefined) row.notif_prayed = p.notifPrayed;
     if (Object.keys(row).length) await this.sb.from('profiles').update(row).eq('id', id);
   }
 

@@ -18,10 +18,19 @@ export interface Profile {
   locale: Locale;
 }
 
+/** Server-only profile fields: push token, time zone and which pushes the user wants. */
+export interface ProfileExtras {
+  pushToken?: string | null;
+  tz?: string;
+  notifMorning?: boolean;
+  notifSpecial?: boolean;
+  notifPrayed?: boolean;
+}
+
 export interface Api {
   readonly mode: 'demo' | 'live';
   init(profile: Profile): Promise<void>;
-  updateProfile(profile: Partial<Profile> & { pushToken?: string | null; tz?: string }): Promise<void>;
+  updateProfile(profile: Partial<Profile> & ProfileExtras): Promise<void>;
 
   getToday(): Promise<Today>;
   markPrayed(needId: string): Promise<void>;
