@@ -1,15 +1,17 @@
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Card, Loader, Ornament, PressableScale, Row, Txt, quoted } from '../../components/ui';
+import { Card, GoldButton, Loader, Ornament, PressableScale, Row, Txt, quoted } from '../../components/ui';
 import { PrayButton } from '../../components/PrayButton';
 import { ReportSheet } from '../../components/ReportSheet';
 import { LangBar } from '../../components/LangBar';
 import { CommunityCard } from '../../components/CommunityCard';
 import { MorePeople } from '../../components/MorePeople';
+import { NotifPrompt } from '../../components/NotifPrompt';
+import { maybeAskForReview } from '../../lib/review';
 import { personName } from '../../components/NeedCard';
 import { colors, column, gradients, radius, space } from '../../theme';
 import { useApp, useLoad } from '../../lib/store';
@@ -33,7 +35,7 @@ function isSpecialTime() {
 }
 
 export default function TodayScreen() {
-  const { t, locale, cat, api, prefs, touch, rtl, isHidden } = useApp();
+  const { t, locale, cat, api, prefs, setPrefs, touch, rtl, isHidden } = useApp();
   const insets = useSafeAreaInsets();
   const today = useLoad<Today>((a) => a.getToday());
   const stats = useLoad<Stats>((a) => a.getStats());
@@ -45,6 +47,18 @@ export default function TodayScreen() {
   const [reportId, setReportId] = useState<string | null>(null);
   const reveal = useState(() => new Animated.Value(0))[0];
   const thanks = useState(() => new Animated.Value(0))[0];
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const moreY = useRef(0);
+  const scrollToMore = useCallback(() => scrollRef.current?.scrollTo({ y: Math.max(moreY.current - space.md, 0), animated: true }), []);
+
+  // After any dua: a good moment to ask for a store rating (only a few times, ever).
+  const afterPrayer = useCallback(
+    (extra = 1) => {
+      stats.reload();
+      maybeAskForReview((stats.data?.myPrayersTotal ?? 0) + extra, prefs, setPrefs);
+    },
+    [stats, prefs, setPrefs],
+  );
 
   useEffect(() => {
     if (today.data) {
@@ -81,9 +95,11 @@ export default function TodayScreen() {
     try {
       await api.markPrayed(need.id);
     } finally {
-      stats.reload();
+      afterPrayer();
     }
-  }, [api, today.data, thanks, stats]);
+    // Then lead straight on to the people still waiting for a dua.
+    setTimeout(scrollToMore, 1600);
+  }, [api, today.data, thanks, afterPrayer, scrollToMore]);
 
   // A reported or blocked person disappears at once; the server then picks a new one.
   const need = today.data?.need && !isHidden(today.data.need.id) ? today.data.need : null;
@@ -104,6 +120,7 @@ export default function TodayScreen() {
         style={styles.halo}
       />
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[{ paddingTop: insets.top + space.md, paddingBottom: insets.bottom + 130, paddingHorizontal: space.lg }, column]}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -224,6 +241,12 @@ export default function TodayScreen() {
                         {t('prayedByOthers', { n: need.prayedCount })}
                       </Txt>
                     )}
+                    <GoldButton
+                      label={t('morePeopleTitle')}
+                      variant="outline"
+                      onPress={scrollToMore}
+                      style={{ marginTop: space.md }}
+                    />
                     <Txt v="small" center style={{ marginTop: space.md, color: colors.textFaint }}>
                       {t('nextPersonIn', { time: timeLeft })}
                     </Txt>
@@ -245,7 +268,13 @@ export default function TodayScreen() {
 
         {/* Suggested dua */}
         {/* After praying: more people still waiting for a dua */}
-        {need && prayed && <MorePeople onReport={setReportId} onPrayed={stats.reload} />}
+        {need && prayed && (
+          <View onLayout={(e) => (moreY.current = e.nativeEvent.layout.y)}>
+            <MorePeople onReport={setReportId} onPrayed={() => afterPrayer()} />
+          </View>
+        )}
+
+        <NotifPrompt />
 
         {need && dua && !prayed && (
           <Card style={{ marginTop: space.md }}>

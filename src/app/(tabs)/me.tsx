@@ -13,6 +13,7 @@ import { LANGUAGES } from '../../lib/i18n';
 import { LanguageGrid } from '../../components/Guide';
 import { ExternalLink } from '../../components/ExternalLink';
 import { LINKS, SUPPORT_EMAIL } from '../../lib/links';
+import { openStorePage } from '../../lib/review';
 import type { Need } from '../../lib/types';
 
 export default function MeScreen() {
@@ -49,8 +50,9 @@ export default function MeScreen() {
     ]);
   };
 
-  const toggle = async (key: 'notifMorning' | 'notifSpecial', v: boolean) => {
+  const toggle = async (key: 'notifMorning' | 'notifSpecial' | 'notifPrayed', v: boolean) => {
     await setPrefs({ [key]: v });
+    if (key === 'notifPrayed') return;
     const m = key === 'notifMorning' ? v : prefs.notifMorning;
     const s = key === 'notifSpecial' ? v : prefs.notifSpecial;
     scheduleReminders(locale, m, s).catch(() => {});
@@ -179,11 +181,26 @@ export default function MeScreen() {
           </Row>
         </Pressable>
         <Divider />
+        {Platform.OS !== 'web' && (
+          <>
+            <Pressable onPress={openStorePage} accessibilityRole="button">
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Row gap={10}>
+                  <Ionicons name="star-outline" size={18} color={colors.gold} />
+                  <Txt>{t('rateApp')}</Txt>
+                </Row>
+                <Ionicons name={rtl ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.textFaint} />
+              </Row>
+            </Pressable>
+            <Divider />
+          </>
+        )}
         <Txt v="label" style={{ marginBottom: space.sm }}>
           {t('notifications')}
         </Txt>
         <ToggleRow label={t('notifMorning')} value={prefs.notifMorning} onChange={(v) => toggle('notifMorning', v)} />
         <ToggleRow label={t('notifSpecial')} value={prefs.notifSpecial} onChange={(v) => toggle('notifSpecial', v)} />
+        <ToggleRow label={t('notifPrayed')} value={prefs.notifPrayed} onChange={(v) => toggle('notifPrayed', v)} />
         <Divider />
         <Txt v="label" style={{ marginBottom: space.sm }}>
           {t('privacy')}
