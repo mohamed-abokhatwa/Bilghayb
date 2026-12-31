@@ -16,7 +16,7 @@ import { Amiri_400Regular, Amiri_700Bold } from '@expo-google-fonts/amiri';
 import { AppProvider, backendMissing, useApp } from '../lib/store';
 import { ErrorBoundary as AppErrorBoundary } from '../components/ErrorBoundary';
 import { colors } from '../theme';
-import { getPushToken } from '../lib/notifications';
+import { enableServerPush, getPushToken } from '../lib/notifications';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -44,12 +44,16 @@ function Root() {
   useEffect(() => {
     if (!prefs.onboarded || api.mode !== 'live') return;
     getPushToken()
-      .then((pushToken) => {
+      .then(async (pushToken) => {
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-        return api.updateProfile(pushToken ? { pushToken, tz } : { tz });
+        const notif = { notifMorning: prefs.notifMorning, notifSpecial: prefs.notifSpecial, notifPrayed: prefs.notifPrayed };
+        await api.updateProfile(pushToken ? { pushToken, tz, ...notif } : { tz, ...notif });
+        // The server now sends the reminders, so the phone's own copies would arrive twice.
+        if (pushToken) await enableServerPush();
       })
       .catch(() => {});
-  }, [prefs.onboarded, api]);
+    // Re-run when the reminder settings change, so the server always has the latest choice.
+  }, [prefs.onboarded, prefs.notifMorning, prefs.notifSpecial, prefs.notifPrayed, api]);
 
   // Tapping a "dua was reported" alert opens the moderator screen.
   useEffect(() => {
