@@ -22,6 +22,13 @@ export interface Prefs {
   hiddenNeeds: string[];
   /** A recovery code was created for this account (the code itself is never stored). */
   recoveryCreated: boolean;
+  /** Push to the author when strangers pray for them (milestones). */
+  notifPrayed: boolean;
+  /** When the "turn on reminders" card was last dismissed (ms). */
+  notifPromptAt: number | null;
+  /** When we last asked for a store rating (ms), and how many times. */
+  reviewAskedAt: number | null;
+  reviewAsks: number;
 }
 
 function createApi(): Api | null {
@@ -50,6 +57,10 @@ const defaults = (): Prefs => ({
   termsAccepted: false,
   hiddenNeeds: [],
   recoveryCreated: false,
+  notifPrayed: true,
+  notifPromptAt: null,
+  reviewAskedAt: null,
+  reviewAsks: 0,
 });
 
 interface Ctx {

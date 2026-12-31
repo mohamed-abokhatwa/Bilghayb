@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { strings, type Locale } from './i18n';
 
 // Local reminders work everywhere (even in demo mode). The server can also
@@ -15,6 +15,34 @@ Notifications.setNotificationHandler({
     shouldSetBadge: false,
   }),
 });
+
+// Once the server has this device's push token, it sends the reminders itself (and respects the
+// settings synced from the Me tab). Local reminders would then arrive twice, so they are cleared.
+let serverPush = false;
+export async function enableServerPush() {
+  serverPush = true;
+  if (Platform.OS !== 'web') await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
+}
+
+/** 'granted', 'ask' (we may show the system prompt) or 'settings' (only the phone's Settings can turn it on). */
+export async function permissionState(): Promise<'granted' | 'ask' | 'settings'> {
+  if (Platform.OS === 'web') return 'granted';
+  const cur = await Notifications.getPermissionsAsync();
+  if (cur.granted) return 'granted';
+  return cur.canAskAgain ? 'ask' : 'settings';
+}
+
+/** Asks for notifications, or opens the phone's Settings when the system prompt can no longer be shown. */
+export async function turnOnNotifications(): Promise<boolean> {
+  const st = await permissionState();
+  if (st === 'granted') return true;
+  if (st === 'settings') {
+    await Linking.openSettings().catch(() => {});
+    return false;
+  }
+  const req = await Notifications.requestPermissionsAsync();
+  return req.granted;
+}
 
 export async function ensurePermission() {
   if (Platform.OS === 'web') return false;
@@ -42,6 +70,7 @@ export async function scheduleReminders(locale: Locale, morning: boolean, specia
   if (Platform.OS === 'web') return;
   await Notifications.cancelAllScheduledNotificationsAsync();
   if (!(await ensurePermission())) return;
+  if (serverPush) return;
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('reminders', {
